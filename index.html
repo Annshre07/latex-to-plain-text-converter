@@ -1,0 +1,1358 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LaTeX → Text — Clean Converter</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,400&family=Instrument+Serif:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&display=swap" rel="stylesheet">
+<style>
+/* 
+   THEME TOKENS — Day (default)
+ */
+:root {
+  --bg:          #faf9f6;
+  --bg2:         #f3f1ec;
+  --bg3:         #eceae3;
+  --surface:     #ffffff;
+  --surface2:    #f7f5f0;
+  --ink:         #1c1a17;
+  --ink2:        #3b3830;
+  --ink3:        #6a6760;
+  --ink4:        #a09d97;
+  --border:      #e2dfd7;
+  --border2:     #ccc8bf;
+  --accent:      #c8440a;
+  --accent-dim:  rgba(200,68,10,0.12);
+  --accent-mid:  #f0b59a;
+  --green:       #2d7a4f;
+  --serif:       'Instrument Serif', Georgia, serif;
+  --sans:        'DM Sans', sans-serif;
+  --mono:        'DM Mono', 'Fira Code', monospace;
+  --radius:      7px;
+  --sh:          0 1px 3px rgba(28,26,23,0.07), 0 6px 20px rgba(28,26,23,0.05);
+  --sh-lg:       0 2px 8px rgba(28,26,23,0.08), 0 20px 60px rgba(28,26,23,0.09);
+  --nav-bg:      rgba(250,249,246,0.88);
+  --toggle-track:#d6d2ca;
+}
+
+/*
+   THEME TOKENS — Night
+*/
+[data-theme="dark"] {
+  --bg:          #111110;
+  --bg2:         #181715;
+  --bg3:         #211f1c;
+  --surface:     #1c1b18;
+  --surface2:    #232220;
+  --ink:         #e8e5df;
+  --ink2:        #c8c4bc;
+  --ink3:        #857f77;
+  --ink4:        #524e48;
+  --border:      #2d2c29;
+  --border2:     #3a3935;
+  --accent:      #e8622a;
+  --accent-dim:  rgba(232,98,42,0.14);
+  --accent-mid:  #7a3018;
+  --green:       #3da870;
+  --nav-bg:      rgba(17,17,16,0.88);
+  --toggle-track:#3a3935;
+  --sh:          0 1px 4px rgba(0,0,0,0.3), 0 6px 20px rgba(0,0,0,0.2);
+  --sh-lg:       0 2px 10px rgba(0,0,0,0.4), 0 20px 60px rgba(0,0,0,0.35);
+}
+
+/* 
+   RESET & BASE
+*/
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.6;
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+  transition: background 0.35s ease, color 0.35s ease;
+}
+
+/* ── THEME TRANSITION (smooth swap) ── */
+*, *::before, *::after {
+  transition: background-color 0.3s ease, border-color 0.3s ease, color 0.2s ease, box-shadow 0.3s ease;
+}
+/* Don't animate things that shouldn't */
+textarea, .out-body { transition: background-color 0.3s ease, color 0.2s ease; }
+
+/* ── NAV ── */
+nav {
+  position: sticky;
+  top: 0;
+  z-index: 200;
+  background: var(--nav-bg);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 58px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  text-decoration: none;
+  color: inherit;
+  gap: 0;
+}
+
+.brand-name {
+  font-family: var(--serif);
+  font-size: 20px;
+  letter-spacing: -0.3px;
+  color: var(--ink);
+}
+
+.brand-name em { font-style: italic; color: var(--accent); }
+
+.brand-sep {
+  font-family: var(--mono);
+  font-size: 14px;
+  color: var(--ink4);
+  margin: 0 5px;
+}
+
+.brand-pill {
+  margin-left: 9px;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  background: var(--accent-dim);
+  color: var(--accent);
+  border: 1px solid var(--accent-mid);
+  border-radius: 20px;
+  padding: 2px 7px;
+  font-weight: 500;
+  letter-spacing: 0.3px;
+}
+
+.nav-right {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.nav-a {
+  font-size: 13px;
+  color: var(--ink3);
+  text-decoration: none;
+  padding: 6px 11px;
+  border-radius: var(--radius);
+  cursor: pointer;
+  border: none;
+  background: none;
+  font-family: var(--sans);
+  font-weight: 400;
+  line-height: 1;
+}
+
+.nav-a:hover { color: var(--ink); background: var(--bg2); }
+
+.nav-cta {
+  background: var(--ink) !important;
+  color: var(--bg) !important;
+  font-weight: 500 !important;
+  padding: 7px 15px !important;
+}
+
+.nav-cta:hover { opacity: 0.88 !important; }
+
+/* ── THEME TOGGLE BUTTON ── */
+.theme-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--border2);
+  background: var(--surface2);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  transition: background 0.2s, border-color 0.2s, transform 0.2s;
+  margin-left: 6px;
+  flex-shrink: 0;
+}
+
+.theme-btn:hover {
+  background: var(--bg3);
+  transform: rotate(15deg);
+}
+
+/* ── HERO ── */
+.hero {
+  text-align: center;
+  padding: 84px 40px 60px;
+}
+
+.hero-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--accent);
+  background: var(--accent-dim);
+  border: 1px solid var(--accent-mid);
+  border-radius: 100px;
+  padding: 5px 14px;
+  margin-bottom: 24px;
+  font-weight: 500;
+  letter-spacing: 0.6px;
+}
+
+.chip-dot {
+  width: 5px;
+  height: 5px;
+  background: var(--accent);
+  border-radius: 50%;
+  animation: blink 2.4s ease-in-out infinite;
+}
+
+@keyframes blink {
+  0%,100%{ opacity:1; transform:scale(1); }
+  50%{ opacity:0.35; transform:scale(0.7); }
+}
+
+.hero h1 {
+  font-family: var(--serif);
+  font-size: clamp(44px, 7vw, 78px);
+  font-weight: 400;
+  line-height: 1.03;
+  letter-spacing: -2px;
+  color: var(--ink);
+  margin-bottom: 20px;
+}
+
+.hero h1 em { font-style: italic; color: var(--accent); }
+
+.hero-desc {
+  font-size: 15.5px;
+  color: var(--ink3);
+  max-width: 420px;
+  margin: 0 auto 11px;
+  line-height: 1.75;
+  font-weight: 300;
+}
+
+.hero-desc b { color: var(--ink2); font-weight: 500; }
+
+.hero-meta {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--ink4);
+  margin-bottom: 48px;
+  letter-spacing: 0.3px;
+}
+
+.hero-meta span { margin: 0 8px; }
+
+/* ── WRAPPER ── */
+.wrap { max-width: 1160px; margin: 0 auto; padding: 0 32px; }
+
+/* ── TOOLBAR ── */
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.tbar-group {
+  display: flex;
+  align-items: center;
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 9px;
+  padding: 3px;
+  gap: 1px;
+  box-shadow: var(--sh);
+}
+
+.tbar-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: var(--ink3);
+  font-family: var(--sans);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.tbar-btn:hover { background: var(--bg2); color: var(--ink); }
+.tbar-btn.on { background: var(--accent-dim); color: var(--accent); }
+
+.tbar-sep { width: 1px; height: 18px; background: var(--border); flex-shrink: 0; }
+
+/* pill toggles */
+.tpill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12.5px;
+  color: var(--ink3);
+  font-weight: 500;
+  user-select: none;
+  font-family: var(--sans);
+}
+
+.tpill:hover { background: var(--bg2); color: var(--ink); }
+.tpill input { display: none; }
+
+.ttrack {
+  width: 28px;
+  height: 15px;
+  background: var(--toggle-track);
+  border-radius: 8px;
+  position: relative;
+  transition: background 0.22s;
+  flex-shrink: 0;
+}
+
+.ttrack::after {
+  content: '';
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  background: white;
+  border-radius: 50%;
+  top: 2px;
+  left: 2px;
+  transition: left 0.22s, background 0.22s;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.22);
+}
+
+.tpill input:checked ~ .ttrack { background: var(--ink); }
+.tpill input:checked ~ .ttrack::after { left: 15px; }
+
+/* ── EDITOR SPLIT ── */
+.editor {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border: 1px solid var(--border2);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--surface);
+  box-shadow: var(--sh-lg);
+  min-height: 460px;
+}
+
+.pane { display: flex; flex-direction: column; }
+.pane + .pane { border-left: 1px solid var(--border); }
+
+.pane-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 18px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface2);
+  flex-shrink: 0;
+}
+
+.pane-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--ink3);
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+}
+
+.pdot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--border2);
+  flex-shrink: 0;
+}
+
+.pdot.live {
+  background: #22c55e;
+  box-shadow: 0 0 0 3px rgba(34,197,94,0.2);
+  animation: livep 2.5s ease-in-out infinite;
+}
+
+@keyframes livep {
+  0%,100%{ box-shadow: 0 0 0 3px rgba(34,197,94,0.18); }
+  50%{ box-shadow: 0 0 0 6px rgba(34,197,94,0.06); }
+}
+
+.pane-acts { display: flex; align-items: center; gap: 6px; }
+
+.p-btn {
+  font-family: var(--sans);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--ink3);
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 5px;
+  padding: 4px 10px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  line-height: 1.35;
+}
+
+.p-btn:hover { color: var(--ink); box-shadow: 0 1px 5px rgba(0,0,0,0.1); }
+
+.p-btn.solid {
+  background: var(--ink);
+  color: var(--bg);
+  border-color: var(--ink);
+}
+
+.p-btn.solid:hover { opacity: 0.85; box-shadow: none; }
+
+.p-btn.ok {
+  background: var(--green);
+  color: white;
+  border-color: var(--green);
+}
+
+textarea {
+  flex: 1;
+  border: none;
+  outline: none;
+  resize: none;
+  padding: 22px;
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.82;
+  color: var(--ink);
+  background: var(--surface);
+  min-height: 390px;
+  caret-color: var(--accent);
+}
+
+textarea::placeholder { color: var(--ink4); }
+
+.out-body {
+  flex: 1;
+  padding: 22px;
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.82;
+  color: var(--ink);
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-y: auto;
+  min-height: 390px;
+  background: var(--surface);
+}
+
+.out-body.empty { color: var(--ink4); }
+
+.mh {
+  color: var(--accent);
+  background: var(--accent-dim);
+  border-radius: 3px;
+  padding: 0 3px;
+}
+
+.block-mh {
+  display: block;
+  text-align: center;
+  padding: 10px 16px;
+  margin: 6px 0;
+  color: var(--accent);
+  background: var(--accent-dim);
+  border-radius: var(--radius);
+  border-left: 2px solid var(--accent);
+}
+
+.pane-bot {
+  border-top: 1px solid var(--border);
+  padding: 7px 18px;
+  background: var(--surface2);
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--ink4);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+
+/* ── STATS ── */
+.stats {
+  display: flex;
+  align-items: center;
+  margin-top: 12px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  overflow: hidden;
+  background: var(--surface);
+  box-shadow: var(--sh);
+}
+
+.stat {
+  flex: 1;
+  padding: 12px 18px;
+  border-right: 1px solid var(--border);
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+}
+
+.stat:last-child { border-right: none; flex: 2; }
+
+.stat-n {
+  font-family: var(--mono);
+  font-size: 17px;
+  font-weight: 500;
+  color: var(--ink);
+  line-height: 1;
+}
+
+.stat-l { font-size: 11px; color: var(--ink4); }
+
+.stat-mode {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--ink4);
+  margin-left: auto;
+}
+
+/* ── FEATURES ── */
+.section { padding: 80px 0 0; }
+
+.section-head { text-align: center; margin-bottom: 40px; }
+
+.section-eyebrow {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--accent);
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+
+.section-title {
+  font-family: var(--serif);
+  font-size: 32px;
+  font-weight: 400;
+  letter-spacing: -0.8px;
+  color: var(--ink);
+}
+
+.section-title em { font-style: italic; color: var(--ink3); }
+
+.feat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.feat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 22px;
+  cursor: default;
+}
+
+.feat-card:hover {
+  border-color: var(--border2);
+  box-shadow: var(--sh);
+  transform: translateY(-1px);
+}
+
+.feat-glyph { font-size: 20px; margin-bottom: 12px; line-height: 1; }
+.feat-title { font-size: 13px; font-weight: 600; color: var(--ink); margin-bottom: 5px; }
+.feat-desc { font-size: 12px; color: var(--ink3); line-height: 1.65; }
+
+/* ── SYMBOLS ── */
+.sym-section { padding: 60px 0 80px; }
+
+.sym-title {
+  font-family: var(--serif);
+  font-size: 21px;
+  font-weight: 400;
+  letter-spacing: -0.3px;
+  color: var(--ink);
+  margin-bottom: 14px;
+}
+
+.sym-cloud { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.sym-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 5px 11px;
+  font-family: var(--mono);
+  font-size: 11px;
+  cursor: default;
+}
+
+.sym-chip:hover { border-color: var(--border2); box-shadow: var(--sh); }
+.sym-from { color: var(--ink3); }
+.sym-arrow { color: var(--border2); font-size: 9px; }
+.sym-to { color: var(--accent); font-weight: 500; }
+
+/* ── FOOTER ── */
+footer {
+  border-top: 1px solid var(--border);
+  background: var(--surface2);
+  padding: 18px 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--ink4);
+}
+
+.footer-brand {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 13px;
+  color: var(--ink3);
+}
+
+/* ── TOAST ── */
+.toast {
+  position: fixed;
+  bottom: 28px;
+  left: 50%;
+  transform: translateX(-50%) translateY(60px);
+  background: var(--ink);
+  color: var(--bg);
+  padding: 10px 20px;
+  border-radius: 100px;
+  font-size: 12.5px;
+  font-family: var(--sans);
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+  opacity: 0;
+  transition: opacity 0.3s ease, transform 0.32s cubic-bezier(0.34,1.56,0.64,1) !important;
+  z-index: 9999;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.toast.visible { opacity: 1; transform: translateX(-50%) translateY(0); }
+.t-dot { width: 6px; height: 6px; background: #4ade80; border-radius: 50%; flex-shrink: 0; }
+
+/* ── PAGE LOAD ANIMATION ── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.hero > * { animation: fadeUp 0.55s ease both; }
+.hero-chip  { animation-delay: 0s; }
+.hero h1    { animation-delay: 0.08s; }
+.hero-desc  { animation-delay: 0.15s; }
+.hero-meta  { animation-delay: 0.2s; }
+.toolbar    { animation: fadeUp 0.55s 0.26s ease both; }
+.editor     { animation: fadeUp 0.65s 0.32s ease both; }
+.stats      { animation: fadeUp 0.55s 0.38s ease both; }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 720px) {
+  nav { padding: 0 18px; }
+  .wrap { padding: 0 16px; }
+  .hero { padding: 52px 20px 40px; }
+  .editor { grid-template-columns: 1fr; }
+  .feat-grid { grid-template-columns: 1fr; }
+  footer { padding: 16px 20px; flex-direction: column; gap: 4px; text-align: center; }
+  .nav-a.nav-a:not(.nav-cta):not(.theme-btn) { display: none; }
+}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a class="brand" href="#">
+    <span class="brand-name"><em>LaTeX</em></span>
+    <span class="brand-sep">→</span>
+    <span class="brand-name">Text</span>
+    <span class="brand-pill">free</span>
+  </a>
+  <div class="nav-right">
+    <a class="nav-a" href="#features">Features</a>
+    <a class="nav-a" href="#symbols">Symbols</a>
+    <button class="nav-a nav-cta" onclick="loadSample()">Try a sample →</button>
+    <button class="theme-btn" id="themeBtn" onclick="toggleTheme()" title="Toggle dark / light mode">☀️</button>
+  </div>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-chip"><span class="chip-dot"></span>Free · Offline · Instant</div>
+  <h1>From <em>LaTeX</em><br>to clean text</h1>
+  <p class="hero-desc">
+    Paste messy formulas from papers, LLMs, or textbooks.<br>
+    Get <b>readable, Unicode-formatted text</b> you can paste anywhere.
+  </p>
+  <div class="hero-meta">
+    <span>No signup</span>·<span>No server</span>·<span>No tracking</span>
+  </div>
+</div>
+
+<!-- MAIN TOOL -->
+<div class="wrap">
+
+  <!-- TOOLBAR -->
+  <div class="toolbar">
+    <div class="tbar-group">
+      <label class="tpill">
+        <input type="checkbox" id="autoPaste">
+        <span class="ttrack"></span>
+        Auto-clean paste
+      </label>
+      <span class="tbar-sep"></span>
+      <label class="tpill">
+        <input type="checkbox" id="hlMath" checked>
+        <span class="ttrack"></span>
+        Highlight math
+      </label>
+      <span class="tbar-sep"></span>
+      <label class="tpill">
+        <input type="checkbox" id="blockEq" checked>
+        <span class="ttrack"></span>
+        Block equations
+      </label>
+    </div>
+
+    <div class="tbar-group">
+      <button class="tbar-btn" id="stripBtn" onclick="toggleStrip()">
+        ⊘&nbsp;Strip delimiters only
+      </button>
+    </div>
+
+    <div class="tbar-group">
+      <button class="tbar-btn" onclick="loadSample()">↗ Sample</button>
+      <span class="tbar-sep"></span>
+      <button class="tbar-btn" onclick="clearAll()">✕ Clear</button>
+    </div>
+  </div>
+
+  <!-- EDITOR -->
+  <div class="editor">
+    <!-- INPUT -->
+    <div class="pane">
+      <div class="pane-top">
+        <div class="pane-label"><span class="pdot"></span>LaTeX Input</div>
+        <div class="pane-acts">
+          <button class="p-btn" onclick="doPaste()">⎋ Paste</button>
+        </div>
+      </div>
+      <textarea id="inp" spellcheck="false" placeholder="Paste your text with LaTeX here…
+
+Example:
+The mean is $\bar{x} = \frac{1}{n}\sum_{i=1}^{n} x_i$.
+
+$$\int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi}$$
+
+Quadratic: $x = \frac{-b \pm \sqrt{b^2-4ac}}{2a}$"></textarea>
+      <div class="pane-bot">
+        <span id="inCount">0 characters</span>
+        <span>LaTeX input</span>
+      </div>
+    </div>
+
+    <!-- OUTPUT -->
+    <div class="pane">
+      <div class="pane-top">
+        <div class="pane-label"><span class="pdot live"></span>Clean Output</div>
+        <div class="pane-acts">
+          <button class="p-btn" id="richBtn" onclick="copyRich()">✦ Rich text</button>
+          <button class="p-btn solid" id="copyBtn" onclick="copyPlain()">Copy</button>
+        </div>
+      </div>
+      <div class="out-body empty" id="out">Converted text will appear here…</div>
+      <div class="pane-bot">
+        <span id="outCount">0 characters</span>
+        <span id="modeLbl">Full conversion</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats">
+    <div class="stat">
+      <span class="stat-n" id="sExpr">0</span>
+      <span class="stat-l">expressions</span>
+    </div>
+    <div class="stat">
+      <span class="stat-n" id="sSym">0</span>
+      <span class="stat-l">symbols</span>
+    </div>
+    <div class="stat">
+      <span class="stat-n" id="sFrac">0</span>
+      <span class="stat-l">fractions</span>
+    </div>
+    <div class="stat" style="border-right:none;justify-content:flex-end;">
+      <span class="stat-mode">🔒 100% private — runs locally</span>
+    </div>
+  </div>
+
+  <!-- FEATURES -->
+  <div class="section" id="features">
+    <div class="section-head">
+      <div class="section-eyebrow">Why use this</div>
+      <div class="section-title">Everything you need,<br><em>nothing you don't</em></div>
+    </div>
+    <div class="feat-grid">
+      <div class="feat-card">
+        <div class="feat-glyph">⚡</div>
+        <div class="feat-title">Live conversion</div>
+        <div class="feat-desc">Output updates instantly as you type or paste. No button to press.</div>
+      </div>
+      <div class="feat-card">
+        <div class="feat-glyph">🔣</div>
+        <div class="feat-title">100+ symbols</div>
+        <div class="feat-desc">Greek letters, operators, arrows, sets, and calculus — all mapped to proper Unicode.</div>
+      </div>
+      <div class="feat-card">
+        <div class="feat-glyph">⁽ˣ²⁾</div>
+        <div class="feat-title">True super & subscripts</div>
+        <div class="feat-desc">x² not x^2. xₙ not x_n. Proper Unicode characters that paste cleanly.</div>
+      </div>
+      <div class="feat-card">
+        <div class="feat-glyph">½</div>
+        <div class="feat-title">Smart fractions</div>
+        <div class="feat-desc">\frac{1}{2} becomes ½. Complex fractions become (num)/(den).</div>
+      </div>
+      <div class="feat-card">
+        <div class="feat-glyph">📋</div>
+        <div class="feat-title">Rich text copy</div>
+        <div class="feat-desc">Copy as HTML for Google Docs and Word — keeps formatting and structure.</div>
+      </div>
+      <div class="feat-card">
+        <div class="feat-glyph">🔒</div>
+        <div class="feat-title">100% private</div>
+        <div class="feat-desc">No server, no API, no telemetry. Everything runs locally. Save this file for offline use.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SYMBOLS -->
+  <div class="sym-section" id="symbols">
+    <div class="sym-title">Supported conversions</div>
+    <div class="sym-cloud" id="symCloud"></div>
+  </div>
+
+</div><!-- /wrap -->
+
+<!-- FOOTER -->
+<footer>
+  <span class="footer-brand">LaTeX → Text</span>
+  <span>Free, offline, open. Save the .html file to use anywhere.</span>
+</footer>
+
+<!-- TOAST -->
+<div class="toast" id="toast"><span class="t-dot"></span><span id="tMsg"></span></div>
+
+<script>
+
+// CONVERSION ENGINE
+
+
+const SYM = {
+  '\\alpha':'α','\\beta':'β','\\gamma':'γ','\\delta':'δ','\\epsilon':'ε',
+  '\\varepsilon':'ε','\\zeta':'ζ','\\eta':'η','\\theta':'θ','\\vartheta':'ϑ',
+  '\\iota':'ι','\\kappa':'κ','\\lambda':'λ','\\mu':'μ','\\nu':'ν','\\xi':'ξ',
+  '\\pi':'π','\\varpi':'ϖ','\\rho':'ρ','\\varrho':'ϱ','\\sigma':'σ',
+  '\\varsigma':'ς','\\tau':'τ','\\upsilon':'υ','\\phi':'φ','\\varphi':'φ',
+  '\\chi':'χ','\\psi':'ψ','\\omega':'ω',
+  '\\Gamma':'Γ','\\Delta':'Δ','\\Theta':'Θ','\\Lambda':'Λ','\\Xi':'Ξ',
+  '\\Pi':'Π','\\Sigma':'Σ','\\Upsilon':'Υ','\\Phi':'Φ','\\Psi':'Ψ','\\Omega':'Ω',
+  '\\times':'×','\\cdot':'·','\\div':'÷','\\pm':'±','\\mp':'∓',
+  '\\leq':'≤','\\geq':'≥','\\neq':'≠','\\approx':'≈','\\equiv':'≡',
+  '\\sim':'∼','\\simeq':'≃','\\cong':'≅','\\propto':'∝','\\ll':'≪','\\gg':'≫',
+  '\\in':'∈','\\notin':'∉','\\subset':'⊂','\\supset':'⊃',
+  '\\subseteq':'⊆','\\supseteq':'⊇','\\cup':'∪','\\cap':'∩',
+  '\\emptyset':'∅','\\varnothing':'∅',
+  '\\forall':'∀','\\exists':'∃','\\nexists':'∄',
+  '\\neg':'¬','\\land':'∧','\\lor':'∨','\\wedge':'∧','\\vee':'∨',
+  '\\to':'→','\\rightarrow':'→','\\leftarrow':'←',
+  '\\Rightarrow':'⇒','\\Leftarrow':'⇐','\\Leftrightarrow':'⇔','\\leftrightarrow':'↔',
+  '\\implies':'⟹','\\iff':'⟺',
+  '\\uparrow':'↑','\\downarrow':'↓','\\nearrow':'↗','\\searrow':'↘',
+  '\\mapsto':'↦','\\longmapsto':'⟼',
+  '\\partial':'∂','\\nabla':'∇','\\infty':'∞',
+  '\\int':'∫','\\iint':'∬','\\iiint':'∭','\\oint':'∮',
+  '\\ldots':'…','\\cdots':'⋯','\\vdots':'⋮','\\ddots':'⋱',
+  '\\prime':'′','\\circ':'∘','\\bullet':'•',
+  '\\oplus':'⊕','\\otimes':'⊗','\\odot':'⊙',
+  '\\angle':'∠','\\perp':'⊥','\\parallel':'∥',
+  '\\therefore':'∴','\\because':'∵',
+  '\\Re':'ℜ','\\Im':'ℑ','\\wp':'℘','\\ell':'ℓ','\\hbar':'ℏ','\\aleph':'ℵ',
+  '\\sin':'sin','\\cos':'cos','\\tan':'tan',
+  '\\arcsin':'arcsin','\\arccos':'arccos','\\arctan':'arctan',
+  '\\sinh':'sinh','\\cosh':'cosh','\\tanh':'tanh',
+  '\\log':'log','\\ln':'ln','\\exp':'exp',
+  '\\lim':'lim','\\min':'min','\\max':'max',
+  '\\inf':'inf','\\sup':'sup','\\det':'det','\\dim':'dim',
+  '\\ker':'ker','\\arg':'arg','\\gcd':'gcd',
+  '\\langle':'⟨','\\rangle':'⟩',
+  '\\lfloor':'⌊','\\rfloor':'⌋','\\lceil':'⌈','\\rceil':'⌉',
+  '\\|':'‖','\\{':'{','\\}':'}',
+  '\\%':'%','\\$':'$','\\&':'&',
+  '\\,':' ','\\;':' ','\\:':' ','\\!':"",'\\ ':' ',
+  '\\quad':'  ','\\qquad':'    ',
+  '\\left':'','\\right':'','\\big':'','\\Big':'','\\bigg':'','\\Bigg':'',
+};
+
+const SUP = {'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','a':'ᵃ','b':'ᵇ','c':'ᶜ','d':'ᵈ','e':'ᵉ','f':'ᶠ','g':'ᵍ','h':'ʰ','i':'ⁱ','j':'ʲ','k':'ᵏ','l':'ˡ','m':'ᵐ','n':'ⁿ','o':'ᵒ','p':'ᵖ','r':'ʳ','s':'ˢ','t':'ᵗ','u':'ᵘ','v':'ᵛ','w':'ʷ','x':'ˣ','y':'ʸ','z':'ᶻ','+':'⁺','-':'⁻','=':'⁼','(':'⁽',')':'⁾'};
+const SUB = {'0':'₀','1':'₁','2':'₂','3':'₃','4':'₄','5':'₅','6':'₆','7':'₇','8':'₈','9':'₉','a':'ₐ','e':'ₑ','h':'ₕ','i':'ᵢ','j':'ⱼ','k':'ₖ','l':'ₗ','m':'ₘ','n':'ₙ','o':'ₒ','p':'ₚ','r':'ᵣ','s':'ₛ','t':'ₜ','u':'ᵤ','v':'ᵥ','x':'ₓ','+':'₊','-':'₋','=':'₌','(':'₍',')':'₎'};
+const UFRACS = {'1/2':'½','1/3':'⅓','2/3':'⅔','1/4':'¼','3/4':'¾','1/5':'⅕','2/5':'⅖','3/5':'⅗','4/5':'⅘','1/6':'⅙','5/6':'⅚','1/8':'⅛','3/8':'⅜','5/8':'⅝','7/8':'⅞'};
+
+function toSup(s){return[...s].map(c=>SUP[c]||c).join('');}
+function toSub(s){return[...s].map(c=>SUB[c]||c).join('');}
+
+let gExpr=0, gSym=0, gFrac=0;
+
+const SORTED_SYMS = Object.keys(SYM).sort((a,b)=>b.length-a.length);
+
+function convExpr(s){
+  s=s.trim();
+  s=s.replace(/\\begin\{[^}]+\}/g,'').replace(/\\end\{[^}]+\}/g,'');
+
+  // frac (loop for nesting)
+  let prev;
+  do{
+    prev=s;
+    s=s.replace(/\\frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g,(_,n,d)=>{
+      gFrac++;
+      const cn=convExpr(n),cd=convExpr(d);
+      return UFRACS[`${cn.trim()}/${cd.trim()}`]||`(${cn})/(${cd})`;
+    });
+  }while(s!==prev);
+
+  // sqrt
+  s=s.replace(/\\sqrt\s*\{([^{}]+)\}/g,(_,i)=>`√(${convExpr(i)})`);
+  s=s.replace(/\\sqrt\s*([^{\\])/g,(_,c)=>`√${c}`);
+
+  // big ops with limits
+  const OPS={sum:'Σ',prod:'∏',int:'∫',oint:'∮',bigcup:'⋃',bigcap:'⋂',bigvee:'⋁',bigwedge:'⋀'};
+  s=s.replace(/\\(sum|prod|int|oint|bigcup|bigcap)\s*_\s*\{([^{}]*)\}\s*\^\s*\{([^{}]*)\}/g,
+    (_,op,sb,sp)=>`${OPS[op]}(from ${convExpr(sb)} to ${convExpr(sp)})`);
+  s=s.replace(/\\(sum|prod|int|oint|bigcup|bigcap)\s*\^\s*\{([^{}]*)\}\s*_\s*\{([^{}]*)\}/g,
+    (_,op,sp,sb)=>`${OPS[op]}(from ${convExpr(sb)} to ${convExpr(sp)})`);
+  s=s.replace(/\\(sum|prod|int|oint|bigcup|bigcap)\s*_\s*\{([^{}]*)\}/g,
+    (_,op,sb)=>`${OPS[op]}(for ${convExpr(sb)})`);
+  s=s.replace(/\\(sum|prod|int|oint)\b/g,(_,op)=>OPS[op]||op);
+
+  // lim
+  s=s.replace(/\\lim\s*_\s*\{([^{}]*)\}/g,(_,sb)=>`lim(${convExpr(sb)})`);
+
+  // mathbb
+  const BB={R:'ℝ',N:'ℕ',Z:'ℤ',Q:'ℚ',C:'ℂ',P:'ℙ',F:'𝔽',E:'𝔼'};
+  s=s.replace(/\\mathbb\{([A-Z])\}/g,(_,l)=>BB[l]||l);
+
+  // text formatting (unwrap) — add spaces around text blocks for readability
+  s=s.replace(/\\(text|mathrm)\s*\{([^{}]*)\}/g,(_,c,x)=>` ${x} `);
+  s=s.replace(/\\(mathbf|mathit|mathcal|mathsf|mathtt|boldsymbol|operatorname)\s*\{([^{}]*)\}/g,(_,c,x)=>x);
+  s=s.replace(/\\(hat|bar|vec|tilde|dot|ddot|overline|underline|widehat|widetilde)\s*\{([^{}]*)\}/g,(_,c,x)=>x);
+
+  // symbol map
+  for(const sym of SORTED_SYMS){
+    const esc=sym.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+    const rx=new RegExp(esc+'(?![a-zA-Z])','g');
+    const ns=s.replace(rx,SYM[sym]);
+    if(ns!==s){gSym++;s=ns;}
+  }
+
+  // superscripts
+  s=s.replace(/\^\{([^{}]*)\}/g,(_,i)=>{const c=convExpr(i),r=toSup(c);return r!==c?r:`^(${c})`;});
+  s=s.replace(/\^([a-zA-Z0-9])/g,(_,c)=>toSup(c));
+
+  // subscripts
+  s=s.replace(/_\{([^{}]*)\}/g,(_,i)=>{const c=convExpr(i),r=toSub(c);return r!==c?r:`_(${c})`;});
+  s=s.replace(/_([a-zA-Z0-9])/g,(_,c)=>toSub(c));
+
+  // cleanup
+  s=s.replace(/[{}]/g,'');
+  s=s.replace(/\\[a-zA-Z]+/g,'');
+  return s.replace(/\s+/g,' ').trim();
+}
+
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+let cPlain='', cHtml='', stripMode=false;
+
+// ── Document-level LaTeX structure preprocessing ──
+// Handles \section, \textbf, \textit, \emph, \texttt etc.
+// Runs on the FULL raw string before math parsing.
+function preprocess(raw) {
+  let s = raw;
+
+  // \section*{Title} or \section{Title} → "Title" on its own line (uppercased heading style)
+  s = s.replace(/\\section\*?\s*\{([^{}]*)\}/g, (_, t) => `\n${t.toUpperCase()}\n`);
+  s = s.replace(/\\subsection\*?\s*\{([^{}]*)\}/g, (_, t) => `\n${t}\n`);
+  s = s.replace(/\\subsubsection\*?\s*\{([^{}]*)\}/g, (_, t) => `\n${t}\n`);
+  s = s.replace(/\\paragraph\*?\s*\{([^{}]*)\}/g, (_, t) => `\n${t}. `);
+  s = s.replace(/\\title\s*\{([^{}]*)\}/g, (_, t) => `${t}\n`);
+  s = s.replace(/\\author\s*\{([^{}]*)\}/g, '');
+  s = s.replace(/\\date\s*\{[^{}]*\}/g, '');
+  s = s.replace(/\\maketitle/g, '');
+  s = s.replace(/\\tableofcontents/g, '');
+
+  // text formatting — outside math mode
+  s = s.replace(/\\textbf\s*\{([^{}]*)\}/g, (_, t) => t);   // bold → plain
+  s = s.replace(/\\textit\s*\{([^{}]*)\}/g, (_, t) => t);   // italic → plain
+  s = s.replace(/\\emph\s*\{([^{}]*)\}/g,   (_, t) => t);
+  s = s.replace(/\\texttt\s*\{([^{}]*)\}/g, (_, t) => t);
+  s = s.replace(/\\underline\s*\{([^{}]*)\}/g, (_, t) => t);
+  s = s.replace(/\\textsc\s*\{([^{}]*)\}/g, (_, t) => t.toUpperCase());
+  s = s.replace(/\\textsuperscript\s*\{([^{}]*)\}/g, (_, t) => toSup(t));
+  s = s.replace(/\\textsubscript\s*\{([^{}]*)\}/g, (_, t) => toSub(t));
+
+  // lists
+  s = s.replace(/\\begin\{itemize\}/g, '');
+  s = s.replace(/\\end\{itemize\}/g, '');
+  s = s.replace(/\\begin\{enumerate\}/g, '');
+  s = s.replace(/\\end\{enumerate\}/g, '');
+  s = s.replace(/\\item\b/g, '\n• ');
+
+  // spacing / layout
+  s = s.replace(/\\noindent\b/g, '');
+  s = s.replace(/\\newline\b|\\\\(\s)/g, '\n');
+  s = s.replace(/~~/g, ' ');
+  s = s.replace(/``|''/g, '"');
+  s = s.replace(/`/g, "'");
+  s = s.replace(/\\---/g, '—');
+  s = s.replace(/---/g, '—');
+  s = s.replace(/--/g, '–');
+
+  // misc
+  s = s.replace(/\\label\s*\{[^{}]*\}/g, '');
+  s = s.replace(/\\ref\s*\{([^{}]*)\}/g, (_, r) => `[${r}]`);
+  s = s.replace(/\\cite\s*\{([^{}]*)\}/g, (_, c) => `[${c}]`);
+  s = s.replace(/\\footnote\s*\{([^{}]*)\}/g, (_, f) => ` (Note: ${f})`);
+  s = s.replace(/\\url\s*\{([^{}]*)\}/g, (_, u) => u);
+  s = s.replace(/\\href\s*\{[^{}]*\}\s*\{([^{}]*)\}/g, (_, txt) => txt);
+
+  return s;
+}
+
+// ── Multi-line block math tokeniser ──
+// Splits the FULL text into tokens: {type:'text'|'display'|'inline', content}
+// so that \[...\] and $$...$$ spanning multiple lines are caught correctly.
+function tokenise(raw) {
+  const tokens = [];
+  let s = raw, pos = 0;
+
+  while (pos < s.length) {
+    // \[...\] — may span lines
+    if (s.slice(pos, pos+2) === '\\[') {
+      const end = s.indexOf('\\]', pos+2);
+      if (end !== -1) {
+        if (pos > 0) tokens.push({type:'text', content: s.slice(0, pos)});
+        tokens.push({type:'display', content: s.slice(pos+2, end).trim()});
+        s = s.slice(end+2); pos = 0; continue;
+      }
+    }
+    // $$...$$
+    if (s.slice(pos, pos+2) === '$$') {
+      const end = s.indexOf('$$', pos+2);
+      if (end !== -1) {
+        if (pos > 0) tokens.push({type:'text', content: s.slice(0, pos)});
+        tokens.push({type:'display', content: s.slice(pos+2, end).trim()});
+        s = s.slice(end+2); pos = 0; continue;
+      }
+    }
+    // \(...\)
+    if (s.slice(pos, pos+2) === '\\(') {
+      const end = s.indexOf('\\)', pos+2);
+      if (end !== -1) {
+        if (pos > 0) tokens.push({type:'text', content: s.slice(0, pos)});
+        tokens.push({type:'inline', content: s.slice(pos+2, end).trim()});
+        s = s.slice(end+2); pos = 0; continue;
+      }
+    }
+    // $...$
+    if (s[pos] === '$' && s[pos-1] !== '\\') {
+      const end = s.indexOf('$', pos+1);
+      if (end !== -1) {
+        if (pos > 0) tokens.push({type:'text', content: s.slice(0, pos)});
+        tokens.push({type:'inline', content: s.slice(pos+1, end).trim()});
+        s = s.slice(end+1); pos = 0; continue;
+      }
+    }
+    pos++;
+  }
+  if (s.length) tokens.push({type:'text', content: s});
+  return tokens;
+}
+
+function run(){
+  const val=document.getElementById('inp').value;
+  const n=val.length;
+  document.getElementById('inCount').textContent=`${n.toLocaleString()} character${n!==1?'s':''}`;
+
+  if(!val.trim()){
+    const o=document.getElementById('out');
+    o.innerHTML='Converted text will appear here…'; o.classList.add('empty');
+    document.getElementById('outCount').textContent='0 characters';
+    document.getElementById('sExpr').textContent='0';
+    document.getElementById('sSym').textContent='0';
+    document.getElementById('sFrac').textContent='0';
+    cPlain=''; cHtml=''; return;
+  }
+
+  gExpr=0; gSym=0; gFrac=0;
+  const hl=document.getElementById('hlMath').checked;
+  const blk=document.getElementById('blockEq').checked;
+
+  // Step 1: preprocess document-level LaTeX
+  const preprocessed = stripMode ? val : preprocess(val);
+
+  // Step 2: tokenise (handles multi-line block math)
+  const tokens = tokenise(preprocessed);
+
+  // Step 3: render each token
+  let plainParts = [], htmlParts = [];
+
+  for (const tok of tokens) {
+    if (tok.type === 'text') {
+      // Process line by line for inline math inside text blocks
+      const lines = tok.content.split('\n');
+      const pl=[], hl_=[];
+      for (const ln of lines) {
+        // text lines no longer contain block math (already tokenised out)
+        pl.push(ln);
+        hl_.push(esc(ln));
+      }
+      plainParts.push(pl.join('\n'));
+      htmlParts.push(hl_.join('<br>'));
+    } else if (tok.type === 'display') {
+      gExpr++;
+      if (stripMode) {
+        plainParts.push('\n' + tok.content + '\n');
+        htmlParts.push('<br>' + esc(tok.content) + '<br>');
+      } else {
+        const c = convExpr(tok.content);
+        if (blk) {
+          plainParts.push(`\n    ${c}\n`);
+          htmlParts.push(hl
+            ? `<br><span class="block-mh">${esc(c)}</span><br>`
+            : `<br><span style="display:block;text-align:center;padding:6px 0">${esc(c)}</span><br>`);
+        } else {
+          plainParts.push(c);
+          htmlParts.push(hl ? `<span class="mh">${esc(c)}</span>` : esc(c));
+        }
+      }
+    } else { // inline
+      gExpr++;
+      if (stripMode) {
+        plainParts.push(tok.content);
+        htmlParts.push(esc(tok.content));
+      } else {
+        const c = convExpr(tok.content);
+        plainParts.push(c);
+        htmlParts.push(hl ? `<span class="mh">${esc(c)}</span>` : esc(c));
+      }
+    }
+  }
+
+  cPlain = plainParts.join('');
+  cHtml  = htmlParts.join('');
+
+  const o=document.getElementById('out');
+  o.classList.remove('empty');
+  if(hl&&!stripMode){ o.innerHTML=cHtml; } else { o.textContent=cPlain; }
+
+  const m=cPlain.length;
+  document.getElementById('outCount').textContent=`${m.toLocaleString()} character${m!==1?'s':''}`;
+  document.getElementById('sExpr').textContent=gExpr;
+  document.getElementById('sSym').textContent=gSym;
+  document.getElementById('sFrac').textContent=gFrac;
+  document.getElementById('modeLbl').textContent=stripMode?'Strip delimiters only':'Full conversion';
+}
+
+document.getElementById('inp').addEventListener('input',run);
+document.getElementById('hlMath').addEventListener('change',run);
+document.getElementById('blockEq').addEventListener('change',run);
+
+document.getElementById('inp').addEventListener('paste',e=>{
+  if(document.getElementById('autoPaste').checked){
+    e.preventDefault();
+    document.getElementById('inp').value=e.clipboardData.getData('text/plain');
+    run(); toast('Pasted & converted automatically');
+  }
+});
+
+function toggleStrip(){
+  stripMode=!stripMode;
+  const b=document.getElementById('stripBtn');
+  b.classList.toggle('on',stripMode);
+  b.innerHTML=stripMode?'✓&nbsp;Strip mode on':'⊘&nbsp;Strip delimiters only';
+  run();
+}
+
+function clearAll(){document.getElementById('inp').value='';run();document.getElementById('inp').focus();}
+
+async function doPaste(){
+  try{const t=await navigator.clipboard.readText();document.getElementById('inp').value=t;run();toast('Pasted');}
+  catch{toast('Use Ctrl+V to paste');}
+}
+
+async function copyPlain(){
+  if(!cPlain)return;
+  const b=document.getElementById('copyBtn');
+  try{
+    await navigator.clipboard.writeText(cPlain);
+    b.textContent='✓ Copied';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copy';b.classList.remove('ok');},2000);
+    toast('Plain text copied');
+  }catch{fb(cPlain);}
+}
+
+async function copyRich(){
+  if(!cHtml)return;
+  try{
+    const bl=new Blob([cHtml],{type:'text/html'});
+    const bp=new Blob([cPlain],{type:'text/plain'});
+    await navigator.clipboard.write([new ClipboardItem({'text/html':bl,'text/plain':bp})]);
+    toast('Rich text copied — paste into Google Docs or Word');
+  }catch{
+    await navigator.clipboard.writeText(cPlain).catch(()=>fb(cPlain));
+    toast('Plain text copied (rich text unavailable in this context)');
+  }
+}
+
+function fb(t){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');document.body.removeChild(a);toast('Copied!');}
+
+let tt;
+function toast(msg){
+  const el=document.getElementById('toast');
+  document.getElementById('tMsg').textContent=msg;
+  el.classList.add('visible');
+  clearTimeout(tt);
+  tt=setTimeout(()=>el.classList.remove('visible'),3000);
+}
+
+const SAMPLE=`\\section*{Threshold in Semantic Chunking}
+In semantic chunking, a \\textbf{threshold} is a similarity cutoff value that determines whether two sentences belong to the same topic or whether a new chunk should begin.
+First, each sentence is converted into a vector using an embedding model:
+\\[
+s_i \\in \\mathbb{R}^{d}
+\\]
+To measure how similar two consecutive sentences are, we compute the cosine similarity:
+\\[
+\\text{sim}(s_i, s_{i+1}) =
+\\frac{s_i \\cdot s_{i+1}}{\\|s_i\\| \\, \\|s_{i+1}\\|}
+\\]
+The threshold, denoted by τ, is used as a decision boundary:
+\\[
+\\text{If } \\text{sim}(s_i, s_{i+1}) \\geq \\tau
+\\Rightarrow \\text{Same topic (keep in same chunk)}
+\\]
+\\[
+\\text{If } \\text{sim}(s_i, s_{i+1}) < \\tau
+\\Rightarrow \\text{Topic shift (start new chunk)}
+\\]
+The threshold τ is not derived from a strict mathematical formula.
+Instead, it is typically chosen empirically by observing similarity values
+and adjusting it to balance chunk size and semantic coherence.
+A higher threshold results in smaller, more focused chunks,
+while a lower threshold produces larger chunks with broader context.`;
+
+function loadSample(){
+  document.getElementById('inp').value=SAMPLE;
+  run();
+  document.querySelector('.editor').scrollIntoView({behavior:'smooth',block:'center'});
+}
+
+// Symbol cloud
+const SYMS_DISPLAY=[
+  ['\\alpha','α'],['\\beta','β'],['\\gamma','γ'],['\\theta','θ'],['\\pi','π'],
+  ['\\sigma','σ'],['\\omega','ω'],['\\Sigma','Σ'],['\\infty','∞'],['\\partial','∂'],
+  ['\\nabla','∇'],['\\sum_{i}^{n}','Σ(...)'],['\\int','∫'],['\\frac{a}{b}','(a)/(b)'],
+  ['\\sqrt{x}','√(x)'],['x^2','x²'],['x_n','xₙ'],['\\Rightarrow','⇒'],['\\leq','≤'],
+  ['\\geq','≥'],['\\approx','≈'],['\\in','∈'],['\\forall','∀'],['\\exists','∃'],
+  ['\\mathbb{R}','ℝ'],['\\mathbb{N}','ℕ'],['\\mathbb{Z}','ℤ'],['\\times','×'],
+  ['\\cdot','·'],['\\pm','±'],['\\neq','≠'],['\\subset','⊂'],['\\cup','∪'],
+  ['\\cap','∩'],['\\to','→'],['\\Leftrightarrow','⇔'],['\\ldots','…'],
+  ['\\oplus','⊕'],['\\otimes','⊗'],['\\angle','∠'],['\\perp','⊥'],
+];
+
+const cloud=document.getElementById('symCloud');
+SYMS_DISPLAY.forEach(([s,o])=>{
+  const el=document.createElement('div');
+  el.className='sym-chip';
+  el.innerHTML=`<span class="sym-from">${s}</span><span class="sym-arrow">→</span><span class="sym-to">${o}</span>`;
+  cloud.appendChild(el);
+});
+
+// THEME TOGGLE
+const ICONS = { light: '☀️', dark: '🌙' };
+
+function applyTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme === 'dark' ? 'dark' : '');
+  const btn = document.getElementById('themeBtn');
+  if (btn) btn.textContent = theme === 'dark' ? ICONS.dark : ICONS.light;
+  try { localStorage.setItem('lt-theme', theme); } catch(e) {}
+}
+
+function toggleTheme() {
+  const current = document.documentElement.getAttribute('data-theme');
+  applyTheme(current === 'dark' ? 'light' : 'dark');
+}
+
+// Init: respect saved preference, then system preference
+(function initTheme() {
+  let saved;
+  try { saved = localStorage.getItem('lt-theme'); } catch(e) {}
+  if (saved === 'dark' || saved === 'light') {
+    applyTheme(saved);
+  } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    applyTheme('dark');
+  } else {
+    applyTheme('light');
+  }
+
+  // Watch OS-level changes
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
+    try {
+      if (!localStorage.getItem('lt-theme')) applyTheme(e.matches ? 'dark' : 'light');
+    } catch(err) { applyTheme(e.matches ? 'dark' : 'light'); }
+  });
+})();
+</script>
+</body>
+</html>
